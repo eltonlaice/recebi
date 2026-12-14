@@ -22,13 +22,12 @@ charges and payment matching. The Android app is next.
 docker compose up -d
 export DATABASE_URL=postgres://recebi:recebi@localhost:5432/recebi
 cd server
-cargo run -- novo-comerciante "My Shop"   # prints the API key
+cargo run -- new-merchant "My Shop"       # prints the API key
 cargo run                                 # listens on 0.0.0.0:8080
 ./smoke.sh                                # end-to-end test
 ```
 
-The API is documented in [README.md](README.md#api). Field names are in Portuguese
-(`valor` = amount in cents, `numero_pagador` = payer's number, `estado` = status).
+The API is documented in [README.md](README.md#api). Amounts are in cents (500.03 MT = `50003`).
 
 ## Contributing
 

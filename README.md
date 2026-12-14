@@ -22,7 +22,7 @@ o sistema apenas lê a confirmação.
 docker compose up -d                                   # Postgres
 export DATABASE_URL=postgres://recebi:recebi@localhost:5432/recebi
 cd server
-cargo run -- novo-comerciante "Minha Loja"             # imprime a API key
+cargo run -- new-merchant "Minha Loja"                 # imprime a API key
 cargo run                                              # ouve em 0.0.0.0:8080 (BIND para mudar)
 ./smoke.sh                                             # teste ponta a ponta
 ```
@@ -33,18 +33,19 @@ Valores em **centavos** (500,03 MT = `50003`). Números aceites em qualquer form
 
 | Método | Caminho | Auth | Para quê |
 |---|---|---|---|
-| `POST` | `/devices` `{nome}` | `Bearer <api key>` | Regista um telemóvel; devolve `{id, segredo}` |
-| `POST` | `/sync` `{items:[…]}` | `X-Device-Id` + `X-Signature` | Lote de SMS do telemóvel; devolve `{acked, rejeitados}` |
-| `POST` | `/charges` `{operadora, conta, valor, numero_pagador, referencia?, expira_min?}` | `Bearer` | Cria cobrança (expira em 15 min por omissão) |
-| `GET` | `/charges/{id}` | `Bearer` | Estado: `pendente`, `pago`, `pago_atrasado`, `expirado` |
+| `POST` | `/devices` `{name}` | `Bearer <api key>` | Regista um telemóvel; devolve `{id, secret}` |
+| `POST` | `/sync` `{items:[…]}` | `X-Device-Id` + `X-Signature` | Lote de SMS do telemóvel; devolve `{acked, rejected}` |
+| `POST` | `/charges` `{provider, account, amount, payer_number, reference?, expires_in_min?}` | `Bearer` | Cria cobrança (expira em 15 min por omissão) |
+| `GET` | `/charges/{id}` | `Bearer` | `status`: `pending`, `paid`, `paid_late`, `expired` |
 
-`X-Signature` = hex(HMAC-SHA256(segredo, corpo do pedido)). Exemplo de item do `/sync` em [`server/smoke.sh`](server/smoke.sh).
+`provider` é `mpesa`, `emola` ou `mkesh`; `account` é o número que recebe; `amount` em centavos.
+`X-Signature` = hex(HMAC-SHA256(secret, corpo do pedido)). Exemplo de item do `/sync` em [`server/smoke.sh`](server/smoke.sh).
 
 ### Regras de associação
 
-- Mesma conta, mesmo valor, mesmo número do pagador, cobrança `pendente`.
+- Mesma conta, mesmo valor, mesmo número do pagador, cobrança `pending`.
 - Conta a hora do SMS, não a da chegada ao servidor (o telemóvel pode estar offline horas).
-- SMS depois do prazo → `pago_atrasado` (até 24h); a loja decide.
+- SMS depois do prazo → `paid_late` (até 24h); a loja decide.
 - Um SMS paga no máximo uma cobrança; reenviar o mesmo SMS não duplica nada.
 
 ## Licença
