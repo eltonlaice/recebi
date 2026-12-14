@@ -27,6 +27,20 @@ cargo run                                              # ouve em 0.0.0.0:8080 (B
 ./smoke.sh                                             # teste ponta a ponta
 ```
 
+## Portal
+
+Abre `http://localhost:8080` e entra com a API key. Tudo vem do próprio servidor, sem JavaScript nem build de frontend.
+Pensado primeiro para o telemóvel (cartões e navegação em baixo); no computador os cartões alinham-se em linhas.
+
+- **Pagamentos:** total do dia por operadora, pagamentos por associar, fecho do dia por conta (saldos dos SMS),
+  movimentos com estado (associado a uma cobrança, usado no balcão, por associar). Filtros por dia, operadora e texto.
+  Exporta CSV para Excel (`;` e vírgula decimal) e imprime.
+- **Cobranças:** estado de cada cobrança do dia.
+- **Dispositivos:** regista telemóveis (mostra o ID e o segredo uma única vez), revoga-os e alerta quando
+  um telemóvel ou uma conta está sem envios há mais de uma hora.
+
+Em produção, serve o portal atrás de HTTPS (por exemplo, Caddy ou nginx): a sessão é um cookie com a API key.
+
 ## App Android
 
 ```bash

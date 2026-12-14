@@ -5,6 +5,7 @@ edition = "2024"
 license = "AGPL-3.0-only"
 
 [dependencies]
+askama = "0.14"
 axum = "0.8"
 chrono = { version = "0.4", features = ["serde"] }
 hex = "0.4"

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Telemóveis · Recebi{% endblock %}
+{% block content %}
+<h1>Telemóveis</h1>
+
+{% if let Some(n) = created %}
+<div class="note">
+  <strong>"{{ n.name }}" registado.</strong> Escreva estes dados na configuração da app.
+  O segredo não volta a ser mostrado.
+  <p class="mono">ID do dispositivo:<br>{{ n.id }}</p>
+  <p class="mono">Segredo:<br>{{ n.secret }}</p>
+</div>
+{% endif %}
+
+<form class="filters noprint" method="post" action="/devices/new">
+  <label class="wide">Novo telemóvel <input name="name" placeholder="ex.: Caixa 1" required></label>
+  <button class="primary wide">Registar</button>
+</form>
+
+<div class="list" style="--cols: minmax(0,1fr) minmax(0,2fr) 130px 90px; --areas: 'c1 c5 c2 c4'">
+  {% for d in devices %}
+  <div class="item">
+    <div class="c1">{{ d.name }}</div>
+    <div class="c2">{% if d.revoked %}<span class="badge bad">Revogado</span>{% else %}<span class="badge {{ d.sync_class }}">{{ d.last_sync }}</span>{% endif %}</div>
+    <div class="c4">{% if !d.revoked %}
+      <form method="post" action="/devices/{{ d.id }}/revoke" onsubmit="return confirm('Revogar este telemóvel? Deixa de conseguir enviar.')">
+        <button class="link">Revogar</button>
+      </form>{% endif %}</div>
+    <div class="c5 mono">{{ d.id }}</div>
+  </div>
+  {% endfor %}
+  {% if devices.is_empty() %}<div class="empty">Nenhum telemóvel registado.</div>{% endif %}
+</div>
+
+<h2>Contas</h2>
+<div class="list" style="--cols: minmax(0,1fr) minmax(0,1fr) 130px; --areas: 'c1 c3 c2'">
+  {% for a in accounts %}
+  <div class="item">
+    <div class="c1">{{ a.account }}</div>
+    <div class="c2"><span class="badge {{ a.sync_class }}">{{ a.last_sync }}</span></div>
+    <div class="c3 muted">via {{ a.device }}</div>
+  </div>
+  {% endfor %}
+  {% if accounts.is_empty() %}<div class="empty">As contas aparecem com o primeiro SMS ou a primeira cobrança.</div>{% endif %}
+</div>
+<p class="muted">Vermelho: sem envios há mais de uma hora. O telemóvel pode estar sem internet, desligado ou com a app fechada.</p>
+{% endblock %}

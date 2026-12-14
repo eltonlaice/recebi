@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Entrar · Recebi{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:420px;margin:60px auto">
+  <h1>Recebi</h1>
+  {% if error %}<div class="note">Chave inválida.</div>{% endif %}
+  <form method="post" action="/login" style="display:flex;flex-direction:column;gap:12px">
+    <label>Chave da API
+      <input name="key" type="password" autocomplete="current-password" required autofocus>
+    </label>
+    <button class="primary">Entrar</button>
+  </form>
+  <p class="muted">A chave é criada com <span class="mono">recebi new-merchant "Nome"</span>.</p>
+</div>
+{% endblock %}

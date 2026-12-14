@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Pagamentos · Recebi{% endblock %}
+{% block content %}
+<div class="narrow">
+
+<form class="search" method="get" action="/payments">
+  <input name="q" value="{{ q }}" placeholder="Procurar" inputmode="search" aria-label="Procurar">
+  <input type="date" name="date" value="{{ date }}" aria-label="Dia" onchange="this.form.submit()">
+  <button hidden>Procurar</button>
+</form>
+
+<div class="hero">
+  <div class="k">{{ day_label }}</div>
+  <div class="v">{{ total }}</div>
+  <div class="s">{{ count }} pagamentos</div>
+  {% if totals.len() > 1 %}<div class="s">{% for t in totals %}{% if !loop.first %} · {% endif %}{{ t.provider }} {{ t.amount }}{% endfor %}</div>{% endif %}
+  {% if unmatched > 0 %}<div class="s"><span class="badge warn">{{ unmatched }} por associar</span></div>{% endif %}
+</div>
+
+<div class="list">
+  {% for r in rows %}
+  <details class="pay">
+    <summary>
+      <span class="who">{{ r.who }}</span>
+      <span class="amt {% if r.reversal %}neg{% endif %}">{% if r.reversal %}−{% endif %}{{ r.amount }}</span>
+      <span class="when">{{ r.time }} · {{ r.provider }}</span>
+      <span class="badge {{ r.status_class }}">{{ r.status }}</span>
+    </summary>
+    <dl>
+      {% if !r.payer_number.is_empty() %}<dt>Número</dt><dd>{{ r.payer_number }}</dd>{% endif %}
+      <dt>ID</dt><dd class="mono">{{ r.tx_id }}</dd>
+      <dt>Conta</dt><dd>{{ r.provider }} {{ r.account }}</dd>
+      <dt>Telemóvel</dt><dd>{{ r.device }}</dd>
+      {% if !r.note.is_empty() %}<dt>Nota</dt><dd>{{ r.note }}</dd>{% endif %}
+    </dl>
+  </details>
+  {% endfor %}
+  {% if rows.is_empty() %}<div class="empty">{% if q.is_empty() %}Sem pagamentos neste dia.{% else %}Nada encontrado.{% endif %}</div>{% endif %}
+</div>
+
+{% if !balances.is_empty() %}
+<details class="more">
+  <summary>Fecho do dia</summary>
+  <dl>
+    {% for b in balances %}
+    <dt>{{ b.account }}</dt>
+    <dd>Recebido {{ b.received }}<br><span class="muted">Saldo no 1.º SMS {{ b.first }} · no último {{ b.last }}</span></dd>
+    {% endfor %}
+  </dl>
+</details>
+{% endif %}
+
+<p class="links noprint">
+  <a href="/payments.csv?date={{ date }}">Exportar CSV</a> ·
+  <a href="#" onclick="print(); return false">Imprimir</a>
+</p>
+</div>
+{% endblock %}

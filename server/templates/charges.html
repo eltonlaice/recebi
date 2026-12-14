@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Cobranças · Recebi{% endblock %}
+{% block content %}
+<h1>Cobranças · {{ date }}</h1>
+
+<form class="filters" method="get" action="/charges">
+  <label>Dia <input type="date" name="date" value="{{ date }}"></label>
+  <label>Estado
+    <select name="status">
+      <option value="">Todos</option>
+      {% for (id, name) in statuses %}<option value="{{ id }}" {% if status.as_str() == *id %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="primary wide">Filtrar</button>
+</form>
+
+<div class="list">
+  {% for c in rows %}
+  <div class="item">
+    <div class="c1 num">{{ c.amount }}</div>
+    <div class="c2"><span class="badge {{ c.status_class }}">{{ c.status }}</span></div>
+    <div class="c3">{% if !c.reference.is_empty() %}{{ c.reference }} · {% endif %}<span class="muted">{{ c.payer_number }}</span></div>
+    <div class="c4">{{ c.time }}</div>
+    <div class="c5">{{ c.provider }} {{ c.account }} · expira {{ c.expires }}{% if !c.tx_id.is_empty() %} · <span class="mono">{{ c.tx_id }}</span>{% endif %}</div>
+  </div>
+  {% endfor %}
+  {% if rows.is_empty() %}<div class="empty">Sem cobranças neste dia.</div>{% endif %}
+</div>
+{% endblock %}
