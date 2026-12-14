@@ -1,5 +1,7 @@
 # Recebi
 
+*[English](README.en.md)*
+
 Transforma um telemóvel Android num gateway de pagamentos para M-Pesa, e-Mola e mKesh.
 A app lê os SMS de confirmação que o comerciante já recebe, guarda-os localmente e sincroniza-os
 com o servidor quando há internet. O servidor associa cada pagamento à cobrança certa.
