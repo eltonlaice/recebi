@@ -14,7 +14,7 @@ o sistema apenas lê a confirmação.
 | Pasta | O quê |
 |---|---|
 | `server/` | API em Rust (axum + sqlx + Postgres) |
-| `android/` | App (em breve) |
+| `android/` | App Android (Kotlin + Compose), funciona offline |
 
 ## Correr o servidor
 
@@ -26,6 +26,20 @@ cargo run -- new-merchant "Minha Loja"                 # imprime a API key
 cargo run                                              # ouve em 0.0.0.0:8080 (BIND para mudar)
 ./smoke.sh                                             # teste ponta a ponta
 ```
+
+## App Android
+
+```bash
+cd android
+./gradlew testDebugUnitTest assembleDebug               # testes + APK em app/build/outputs/apk/debug/
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+- Guarda todos os SMS de M-Pesa, e-Mola e mKesh no telemóvel e envia-os ao servidor quando há internet.
+- Funciona sem servidor: o comerciante procura e marca pagamentos como usados no balcão.
+- Cada SIM é associado ao seu número de carteira no ecrã de configuração.
+- **Os parsers ainda estão vazios**: sem exemplos reais, todos os SMS ficam como "não reconhecidos"
+  (visíveis na app, não enviados). Para adicionar um formato: `SmsParser.formats` + um teste.
 
 ## API
 
