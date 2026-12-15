@@ -40,9 +40,21 @@ object SmsParser {
             else -> null
         }
 
-    // Empty until we have real SMS samples: every wallet SMS is stored as "unrecognized"
-    // and shown in the app, but not synced. Add one Format per layout, with a test in SmsParserTest.
-    val formats: Map<Provider, List<Format>> = emptyMap()
+    // An SMS that matches no Format is stored as "unrecognized" and shown in the app, but not synced.
+    // Add one Format per layout, with a test in RecebiTest. Whitespace and case are tolerated; the
+    // date and time in the text are ignored (the phone receive time is used).
+    val formats: Map<Provider, List<Format>> = mapOf(
+        Provider.MPESA to listOf(
+            // Confirmado {ID}. Recebeste {VALOR}MT de {NUMERO} - {NOME} aos {DATA} as {HORA}. Novo saldo M-Pesa: {SALDO}MT.
+            Format(
+                "received",
+                Regex(
+                    """Confirmado\s+(?<tx>[A-Z0-9]+)\.\s+Recebeste\s+(?<amount>[\d.,\s]+?)\s*MT\s+de\s+(?<payer>\+?[\d\s]+?)\s*-\s*(?<name>.+?)\s+aos\s+.+?Novo\s+saldo\s+M-?Pesa:\s*(?<balance>[\d.,\s]+?)\s*MT""",
+                    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+                ),
+            ),
+        ),
+    )
 
     fun parse(provider: Provider, body: String): Parsed? =
         formats[provider].orEmpty().firstNotNullOfOrNull { it.match(body) }

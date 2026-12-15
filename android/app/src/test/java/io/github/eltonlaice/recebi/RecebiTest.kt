@@ -25,6 +25,19 @@ class RecebiTest {
     }
 
     @Test
+    fun mpesaReceived() {
+        val p = SmsParser.parse(Provider.MPESA, "Confirmado DEM07A5. Recebeste 1,250.50MT de 841112222 - Ana Mabunda aos 14/12/26 as 16:03. Novo saldo M-Pesa: 12,300.75MT.")!!
+        assertEquals("DEM07A5", p.txId)
+        assertEquals("received", p.kind)
+        assertEquals(125050L, p.amount)
+        assertEquals("841112222", p.payerNumber)
+        assertEquals("Ana Mabunda", p.payerName)
+        assertEquals(1230075L, p.balance)
+        // Other M-Pesa SMS (a transfer out) must not be taken as a payment.
+        assertNull(SmsParser.parse(Provider.MPESA, "Confirmado ABC123. Transferiste 500.00MT para 841112222 - Ana aos 14/12/26 as 16:03. Novo saldo M-Pesa: 100.00MT."))
+    }
+
+    @Test
     fun signatureMatchesOpenssl() {
         // printf '{}' | openssl dgst -sha256 -hmac secret
         assertEquals("77325902caca812dc259733aacd046b73817372c777b8d95b402647474516e13", Sync.sign("secret", "{}".toByteArray()))
