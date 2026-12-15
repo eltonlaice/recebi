@@ -175,7 +175,7 @@ private fun PaymentRow(s: Sms, onClick: () -> Unit) {
             Text(s.amount?.let(::money) ?: "Não reconhecido", fontWeight = FontWeight.Bold)
             Text(time(s.smsTime), style = MaterialTheme.typography.bodySmall)
         }
-        Text(listOfNotNull(s.payerName, s.payerNumber, s.provider).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+        Text(listOfNotNull(s.payerName, s.payerNumber, Provider.label(s.provider)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
         when {
             s.usedAt != null -> Text("USADO" + (s.note?.let { " · $it" } ?: ""), color = Color(0xFF8A5A00), style = MaterialTheme.typography.bodySmall)
             s.txId == null -> Text(s.body, style = MaterialTheme.typography.bodySmall, maxLines = 3)
@@ -203,5 +203,7 @@ private fun UseDialog(s: Sms, onDismiss: () -> Unit, onUse: (String) -> Unit) {
 }
 
 private val mz = Locale("pt", "MZ")
-private fun money(cents: Long) = String.format(mz, "%,.2f MT", cents / 100.0)
+// Same style as the portal: 1.200,00 MT (the pt-MZ locale would group with spaces).
+internal fun money(cents: Long) =
+    String.format(Locale.US, "%,.2f", cents / 100.0).replace(',', '_').replace('.', ',').replace('_', '.') + " MT"
 private fun time(ms: Long): String = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, mz).format(Date(ms))

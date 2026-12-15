@@ -38,6 +38,14 @@ class RecebiTest {
     }
 
     @Test
+    fun moneyAndLabels() {
+        assertEquals("1.200,00 MT", money(120000))
+        assertEquals("375,50 MT", money(37550))
+        assertEquals("M-Pesa", Provider.label("mpesa"))
+        assertEquals("e-Mola", Provider.label("emola"))
+    }
+
+    @Test
     fun signatureMatchesOpenssl() {
         // printf '{}' | openssl dgst -sha256 -hmac secret
         assertEquals("77325902caca812dc259733aacd046b73817372c777b8d95b402647474516e13", Sync.sign("secret", "{}".toByteArray()))

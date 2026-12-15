@@ -1,6 +1,12 @@
 package io.github.eltonlaice.recebi
 
-enum class Provider(val id: String) { MPESA("mpesa"), EMOLA("emola"), MKESH("mkesh") }
+enum class Provider(val id: String, val label: String) {
+    MPESA("mpesa", "M-Pesa"), EMOLA("emola", "e-Mola"), MKESH("mkesh", "mKesh");
+
+    companion object {
+        fun label(id: String?) = entries.find { it.id == id }?.label ?: id
+    }
+}
 
 data class Parsed(
     val txId: String,
