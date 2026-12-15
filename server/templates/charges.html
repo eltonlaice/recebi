@@ -1,29 +1,34 @@
 {% extends "base.html" %}
 {% block title %}Cobranças · Recebi{% endblock %}
 {% block content %}
-<h1>Cobranças · {{ date }}</h1>
+<div class="narrow">
 
-<form class="filters" method="get" action="/charges">
-  <label>Dia <input type="date" name="date" value="{{ date }}"></label>
-  <label>Estado
-    <select name="status">
-      <option value="">Todos</option>
-      {% for (id, name) in statuses %}<option value="{{ id }}" {% if status.as_str() == *id %}selected{% endif %}>{{ name }}</option>{% endfor %}
-    </select>
-  </label>
-  <button class="primary wide">Filtrar</button>
+<form class="search" method="get" action="/charges">
+  <select name="status" aria-label="Estado" onchange="this.form.submit()">
+    <option value="">Todas</option>
+    {% for (id, name) in statuses %}<option value="{{ id }}" {% if status.as_str() == *id %}selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <input type="date" name="date" value="{{ date }}" aria-label="Dia" onchange="this.form.submit()">
 </form>
 
 <div class="list">
   {% for c in rows %}
-  <div class="item">
-    <div class="c1 num">{{ c.amount }}</div>
-    <div class="c2"><span class="badge {{ c.status_class }}">{{ c.status }}</span></div>
-    <div class="c3">{% if !c.reference.is_empty() %}{{ c.reference }} · {% endif %}<span class="muted">{{ c.payer_number }}</span></div>
-    <div class="c4">{{ c.time }}</div>
-    <div class="c5">{{ c.provider }} {{ c.account }} · expira {{ c.expires }}{% if !c.tx_id.is_empty() %} · <span class="mono">{{ c.tx_id }}</span>{% endif %}</div>
-  </div>
+  <details class="pay">
+    <summary>
+      <span class="who">{% if c.reference.is_empty() %}{{ c.payer_number }}{% else %}{{ c.reference }}{% endif %}</span>
+      <span class="amt">{{ c.amount }}</span>
+      <span class="when">{{ c.time }} · {{ c.provider }}</span>
+      <span class="badge {{ c.status_class }}">{{ c.status }}</span>
+    </summary>
+    <dl>
+      <dt>Cliente</dt><dd>{{ c.payer_number }}</dd>
+      <dt>Conta</dt><dd>{{ c.provider }} {{ c.account }}</dd>
+      <dt>Expira</dt><dd>{{ c.expires }}</dd>
+      {% if !c.tx_id.is_empty() %}<dt>ID</dt><dd class="mono">{{ c.tx_id }}</dd>{% endif %}
+    </dl>
+  </details>
   {% endfor %}
   {% if rows.is_empty() %}<div class="empty">Sem cobranças neste dia.</div>{% endif %}
+</div>
 </div>
 {% endblock %}

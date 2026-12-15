@@ -566,6 +566,7 @@ fn ago(t: Option<DateTime<Utc>>, now: DateTime<Utc>) -> (String, &'static str) {
         0 => "Agora".to_string(),
         1..=59 => format!("Há {min} min"),
         60..=1439 => format!("Há {} h", min / 60),
+        1440..=2879 => "Há 1 dia".into(),
         _ => format!("Há {} dias", min / 1440),
     };
     (text, if min < 60 { "ok" } else { "bad" })
