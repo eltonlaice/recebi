@@ -98,6 +98,13 @@ Valores em **centavos** (500,03 MT = `50003`). Números aceites em qualquer form
 - A loja consulta o estado da cobrança com `GET /charges/{id}` (sem webhook).
 - O portal mostra no máximo 1000 pagamentos por dia.
 
+## Aviso legal
+
+O Recebi é um projeto independente e não é afiliado, patrocinado nem aprovado pela Vodacom, Movitel, Tmcel
+ou Banco de Moçambique. M-Pesa, e-Mola e mKesh são marcas dos respetivos donos e são mencionadas apenas para
+indicar compatibilidade. O comerciante é responsável pelos dados que trata e por cumprir as regras das
+carteiras que usa.
+
 ## Licença
 
 [AGPL-3.0](LICENSE).

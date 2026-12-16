@@ -38,6 +38,13 @@ The API is documented in [README.md](README.md#api). Amounts are in cents (500.0
 - Rust and Android (Kotlin) help is welcome.
 - Issues and pull requests in English are fine.
 
+## Legal notice
+
+Recebi is an independent project. It is not affiliated with, sponsored or endorsed by Vodacom, Movitel,
+Tmcel or Banco de Moçambique. M-Pesa, e-Mola and mKesh are trademarks of their respective owners and are
+mentioned only to describe compatibility. Each merchant is responsible for the data they process and for
+following the rules of the wallets they use.
+
 ## License
 
 [AGPL-3.0](LICENSE).
