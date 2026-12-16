@@ -13,8 +13,10 @@ the software only reads the confirmation.
 
 ## Status
 
-Early. The server (Rust, axum, sqlx, Postgres) works: device registration, signed SMS sync,
-charges and payment matching. The Android app is next.
+Version 0.1. The server (Rust, axum, sqlx, Postgres), the merchant portal and the Android app
+(Kotlin, offline-first) work end to end. Only the M-Pesa "payment received" SMS is recognised so far;
+e-Mola, mKesh and reversals come next. To deploy with automatic HTTPS, see `deploy/` and
+"Instalar num servidor" in [README.md](README.md#instalar-num-servidor).
 
 ## Quick start
 

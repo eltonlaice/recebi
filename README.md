@@ -30,16 +30,26 @@ cargo run                                              # ouve em 0.0.0.0:8080 (B
 ## Portal
 
 Abre `http://localhost:8080` e entra com a API key. Tudo vem do próprio servidor, sem JavaScript nem build de frontend.
-Pensado primeiro para o telemóvel (cartões e navegação em baixo); no computador os cartões alinham-se em linhas.
+Pensado primeiro para o telemóvel: uma lista limpa, os detalhes abrem com um toque.
 
-- **Pagamentos:** total do dia por operadora, pagamentos por associar, fecho do dia por conta (saldos dos SMS),
-  movimentos com estado (associado a uma cobrança, usado no balcão, por associar). Filtros por dia, operadora e texto.
-  Exporta CSV para Excel (`;` e vírgula decimal) e imprime.
+- **Pagamentos:** total do dia, lista de pagamentos com estado (cobrança, usado no balcão, por associar, reversão),
+  pesquisa por nome, número ou ID. No fundo: fecho do dia por conta, exportar CSV (Excel) e imprimir.
 - **Cobranças:** estado de cada cobrança do dia.
-- **Dispositivos:** regista telemóveis (mostra o ID e o segredo uma única vez), revoga-os e alerta quando
+- **Telemóveis:** regista telemóveis (mostra o ID e o segredo uma única vez), revoga-os e alerta quando
   um telemóvel ou uma conta está sem envios há mais de uma hora.
 
-Em produção, serve o portal atrás de HTTPS (por exemplo, Caddy ou nginx): a sessão é um cookie com a API key.
+## Instalar num servidor
+
+Precisas de um servidor com Docker e de um domínio a apontar para ele. O Caddy obtém o certificado HTTPS sozinho.
+
+```bash
+cd deploy
+cp .env.example .env              # preenche DOMAIN e POSTGRES_PASSWORD
+docker compose up -d --build
+docker compose exec recebi recebi new-merchant "Minha Loja"   # imprime a API key
+```
+
+O portal fica em `https://<DOMAIN>`. Usa sempre HTTPS: a sessão é um cookie com a API key.
 
 ## App Android
 
@@ -49,11 +59,15 @@ cd android
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+Para a versão a distribuir, cria `android/keystore.properties` (nunca o commits) com `storeFile`, `storePassword`,
+`keyAlias` e `keyPassword`, e corre `./gradlew assembleRelease`. O APK assinado fica em `app/build/outputs/apk/release/`.
+
 - Guarda todos os SMS de M-Pesa, e-Mola e mKesh no telemóvel e envia-os ao servidor quando há internet.
 - Funciona sem servidor: o comerciante procura e marca pagamentos como usados no balcão.
 - Cada SIM é associado ao seu número de carteira no ecrã de configuração.
-- **Os parsers ainda estão vazios**: sem exemplos reais, todos os SMS ficam como "não reconhecidos"
+- SMS reconhecidos: **M-Pesa, pagamento recebido**. Os outros ficam como "não reconhecidos"
   (visíveis na app, não enviados). Para adicionar um formato: `SmsParser.formats` + um teste.
+- No servidor, o endereço tem de ser `https://` (o Android bloqueia `http://`, exceto no emulador).
 
 ## API
 
@@ -75,6 +89,14 @@ Valores em **centavos** (500,03 MT = `50003`). Números aceites em qualquer form
 - Conta a hora do SMS, não a da chegada ao servidor (o telemóvel pode estar offline horas).
 - SMS depois do prazo → `paid_late` (até 24h); a loja decide.
 - Um SMS paga no máximo uma cobrança; reenviar o mesmo SMS não duplica nada.
+
+## Limitações da versão 0.1
+
+- Só reconhece o SMS de pagamento recebido da M-Pesa. e-Mola, mKesh e reversões chegam numa próxima versão.
+- Uma reversão não anula o pagamento original.
+- O telemóvel liga-se escrevendo o ID e o segredo à mão (sem QR code).
+- A loja consulta o estado da cobrança com `GET /charges/{id}` (sem webhook).
+- O portal mostra no máximo 1000 pagamentos por dia.
 
 ## Licença
 

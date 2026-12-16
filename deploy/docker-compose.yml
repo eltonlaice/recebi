@@ -1,0 +1,32 @@
+# Production: Recebi + Postgres + Caddy (automatic HTTPS). See README.md, "Instalar num servidor".
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: recebi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: recebi
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  recebi:
+    build: ../server
+    restart: unless-stopped # also retries while Postgres is still starting
+    environment:
+      DATABASE_URL: postgres://recebi:${POSTGRES_PASSWORD}@postgres:5432/recebi
+    depends_on: [postgres]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [recebi]
+
+volumes:
+  pgdata:
+  caddy:

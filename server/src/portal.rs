@@ -84,13 +84,14 @@ async fn login(State(db): State<PgPool>, Form(f): Form<LoginForm>) -> Result<Res
     if !ok {
         return render(LoginPage { error: true });
     }
-    // ponytail: no `Secure` flag so it works on http://localhost; serve the portal behind HTTPS in production.
-    let set = format!("{COOKIE}={key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000");
+    // Secure: only sent over HTTPS. Browsers also treat http://localhost and 127.0.0.1 as secure, so local
+    // development still works (Chrome, Firefox; Safari may need HTTPS).
+    let set = format!("{COOKIE}={key}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=2592000");
     Ok(([(header::SET_COOKIE, set)], Redirect::to("/payments")).into_response())
 }
 
 async fn logout() -> Response {
-    let clear = format!("{COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0");
+    let clear = format!("{COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0");
     ([(header::SET_COOKIE, clear)], Redirect::to("/login")).into_response()
 }
 
