@@ -40,4 +40,17 @@ check "expired charge is untouched" "$(status $OLD)" expired
 
 check "invalid data is rejected, not retried forever" \
   "$(sync "{\"items\":[$(sms 3 Y$TX 100 | sed 's/"mpesa"/"bank"/')]}" | jq -c '[.acked, (.rejected|map(.seq))]')" "[[],[3]]"
+# Checkout page: the shop creates the charge without the payer; the customer gives it on /pay/{id}.
+CO=$(curl -s "${auth[@]}" $B/charges -d '{"provider":"mpesa","account":"840000001","amount":7777,"return_url":"https://loja.example/pedido/9"}')
+PAY=$B$(jq -r .pay_path <<<"$CO"); CO_ID=$(jq -r .id <<<"$CO")
+check "checkout asks for the number" "$(curl -s $PAY | grep -c 'name="payer_number"')" 1
+check "checkout refuses a bad number" "$(curl -s $PAY -d payer_number=12345 | grep -c 'class="err"')" 1
+check "checkout saves the number" "$(curl -s -o /dev/null -w '%{http_code}' $PAY -d 'payer_number=%2B258+84+111+2222')" 303
+check "checkout shows where to pay" "$(curl -s $PAY | grep -c '84 000 0001')" 1
+sync "{\"items\":[$(sms 4 Z$TX 7777)]}" >/dev/null
+check "checkout charge becomes paid" "$(status $CO_ID)" paid
+check "checkout shows paid and the way back" "$(curl -s $PAY | grep -c 'href="https://loja.example/pedido/9"')" 1
+check "return_url must be a web link" \
+  "$(curl -s "${auth[@]}" $B/charges -d '{"provider":"mpesa","account":"840000001","amount":1,"return_url":"javascript:alert(1)"}' | jq -r .error)" \
+  "return_url must start with https:// or http://"
 echo "all ok"

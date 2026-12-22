@@ -15,13 +15,13 @@
   {% for c in rows %}
   <details class="pay">
     <summary>
-      <span class="who">{% if c.reference.is_empty() %}{{ c.payer_number }}{% else %}{{ c.reference }}{% endif %}</span>
+      <span class="who">{% if !c.reference.is_empty() %}{{ c.reference }}{% else if !c.payer_number.is_empty() %}{{ c.payer_number }}{% else %}Cobrança{% endif %}</span>
       <span class="amt">{{ c.amount }}</span>
       <span class="when">{{ c.time }} · {{ c.provider }}</span>
       <span class="badge {{ c.status_class }}">{{ c.status }}</span>
     </summary>
     <dl>
-      <dt>Cliente</dt><dd>{{ c.payer_number }}</dd>
+      <dt>Cliente</dt><dd>{% if c.payer_number.is_empty() %}<span class="muted">Ainda não indicado</span>{% else %}{{ c.payer_number }}{% endif %}</dd>
       <dt>Conta</dt><dd>{{ c.provider }} {{ c.account }}</dd>
       <dt>Expira</dt><dd>{{ c.expires }}</dd>
       {% if !c.tx_id.is_empty() %}<dt>ID</dt><dd class="mono">{{ c.tx_id }}</dd>{% endif %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Pagar {{ amount }} · {{ merchant }}{% endblock %}
+{% block head %}{% if state == "wait" %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+<div class="narrow">
+
+<div class="hero">
+  <div class="k">Pagar a {{ merchant }}</div>
+  <div class="v">{{ amount }}</div>
+  <div class="s">por {{ provider }}</div>
+</div>
+
+{% if state == "ask" %}
+<form class="card stack" method="post">
+  <label>Número {{ provider }} de onde vai pagar
+    <input name="payer_number" value="{{ payer }}" inputmode="tel" autocomplete="tel" placeholder="84 123 4567" required autofocus>
+  </label>
+  {% if error %}<p class="err">Escreva um número de telemóvel de Moçambique, por exemplo 84 123 4567.</p>{% endif %}
+  <p class="muted">O pagamento só é confirmado se vier deste número.</p>
+  <button class="primary">Continuar</button>
+</form>
+
+{% else if state == "wait" %}
+<div class="card">
+  <ol class="steps">
+    <li>No telemóvel <strong>{{ payer }}</strong>, abra a <span class="nowrap">{{ provider }}</span>.</li>
+    <li>Envie exatamente <strong>{{ amount }}</strong> para<br><span class="big">{{ account }}</span></li>
+    <li>Volte a esta página: a confirmação aparece sozinha.</li>
+  </ol>
+  <p class="muted">A aguardar o pagamento · expira às {{ expires }}</p>
+</div>
+<p class="links"><a href="?edit=1">Mudar o número</a></p>
+
+{% else if state == "paid" %}
+<div class="card stack center">
+  <p class="done ok-text">✓ Pagamento recebido</p>
+  {% if !tx_id.is_empty() %}<p class="muted">ID da transação <span class="mono">{{ tx_id }}</span></p>{% endif %}
+  {% if !return_url.is_empty() %}<a class="btn" href="{{ return_url }}">Voltar à loja</a>{% endif %}
+</div>
+
+{% else %}
+<div class="card stack center">
+  <p class="done err">Este pedido de pagamento expirou.</p>
+  <p class="muted">Se já pagou, guarde a mensagem de confirmação e fale com a loja.</p>
+  {% if !return_url.is_empty() %}<a class="btn" href="{{ return_url }}">Voltar à loja</a>{% endif %}
+</div>
+{% endif %}
+
+<p class="links">Confirmado pelo Recebi</p>
+</div>
+{% endblock %}

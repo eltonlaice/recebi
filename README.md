@@ -77,11 +77,24 @@ Valores em **centavos** (500,03 MT = `50003`). Números aceites em qualquer form
 |---|---|---|---|
 | `POST` | `/devices` `{name}` | `Bearer <api key>` | Regista um telemóvel; devolve `{id, secret}` |
 | `POST` | `/sync` `{items:[…]}` | `X-Device-Id` + `X-Signature` | Lote de SMS do telemóvel; devolve `{acked, rejected}` |
-| `POST` | `/charges` `{provider, account, amount, payer_number, reference?, expires_in_min?}` | `Bearer` | Cria cobrança (expira em 15 min por omissão) |
+| `POST` | `/charges` `{provider, account, amount, payer_number?, reference?, expires_in_min?, return_url?}` | `Bearer` | Cria cobrança (expira em 15 min por omissão); devolve `pay_path` |
 | `GET` | `/charges/{id}` | `Bearer` | `status`: `pending`, `paid`, `paid_late`, `expired` |
+| `GET` | `/pay/{id}` | público | Página de pagamento para o cliente (ver abaixo) |
 
 `provider` é `mpesa`, `emola` ou `mkesh`; `account` é o número que recebe; `amount` em centavos.
 `X-Signature` = hex(HMAC-SHA256(secret, corpo do pedido)). Exemplo de item do `/sync` em [`server/smoke.sh`](server/smoke.sh).
+
+### Página de pagamento (checkout)
+
+A forma mais simples de usar o Recebi numa loja online:
+
+1. A loja cria a cobrança **sem** `payer_number` e com `return_url` (a página do pedido na loja).
+2. Redireciona o cliente para `https://<DOMAIN>` + `pay_path`.
+3. O cliente indica o número de onde vai pagar, vê "Envie 499,00 MT para 84 000 0001" e paga na carteira.
+4. A página atualiza sozinha até mostrar "Pagamento recebido", com o botão "Voltar à loja".
+5. A loja confirma com `GET /charges/{id}` antes de entregar o pedido (nunca confia só no regresso do cliente).
+
+Se a loja já sabe o número do cliente, pode enviá-lo em `payer_number` e usar a mesma página, ou mostrar as instruções no seu próprio ecrã.
 
 ### Regras de associação
 

@@ -26,6 +26,7 @@ pub fn routes() -> Router<PgPool> {
         .route("/devices", get(devices))
         .route("/devices/new", post(new_device))
         .route("/devices/{id}/revoke", post(revoke_device))
+        .route("/pay/{id}", get(pay_page).post(pay_set_number))
 }
 
 const COOKIE: &str = "recebi_key";
@@ -369,7 +370,7 @@ async fn charges(State(db): State<PgPool>, h: HeaderMap, Query(q): Query<Charges
     let rows: Vec<ChargeDb> = sqlx::query_as(
         "SELECT to_char(c.created_at AT TIME ZONE 'Africa/Maputo', 'HH24:MI') AS time,
                 to_char(c.expires_at AT TIME ZONE 'Africa/Maputo', 'HH24:MI') AS expires,
-                c.reference, c.amount, c.payer_number, a.provider, a.number AS account, x.status, s.tx_id
+                c.reference, c.amount, COALESCE(c.payer_number, '') AS payer_number, a.provider, a.number AS account, x.status, s.tx_id
          FROM charges c
          JOIN accounts a ON a.id = c.account_id
          LEFT JOIN sms s ON s.id = c.sms_id
@@ -517,6 +518,114 @@ async fn revoke_device(State(db): State<PgPool>, h: HeaderMap, Path(id): Path<Uu
     Ok(Redirect::to("/devices").into_response())
 }
 
+// ---------- checkout (public: the shop's customer, no login) ----------
+// The charge id (a random UUID) is the only key: whoever has the link can see the amount and
+// the merchant's number, which is what they need to pay.
+
+#[derive(sqlx::FromRow)]
+struct PayDb {
+    merchant: String,
+    provider: String,
+    account: String,
+    amount: i64,
+    payer_number: Option<String>,
+    status: String,
+    expires: String,
+    tx_id: Option<String>,
+    return_url: Option<String>,
+}
+
+#[derive(Template)]
+#[template(path = "pay.html")]
+struct PayPage {
+    state: &'static str, // ask (for the number) | wait | paid | expired
+    merchant: String,
+    provider: &'static str,
+    account: String,
+    amount: String,
+    payer: String,
+    expires: String,
+    tx_id: String,
+    return_url: String,
+    error: bool,
+}
+
+#[derive(Deserialize)]
+struct PayQuery {
+    edit: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct PayForm {
+    payer_number: String,
+}
+
+async fn pay_page(State(db): State<PgPool>, Path(id): Path<Uuid>, Query(q): Query<PayQuery>) -> Result<Response, AppError> {
+    pay_render(&db, id, q.edit.is_some(), false).await
+}
+
+async fn pay_set_number(State(db): State<PgPool>, Path(id): Path<Uuid>, Form(f): Form<PayForm>) -> Result<Response, AppError> {
+    let Some(number) = mz_mobile(&f.payer_number) else { return pay_render(&db, id, true, true).await };
+    // Changing it is allowed while pending: the customer may have mistyped.
+    sqlx::query("UPDATE charges SET payer_number = $2 WHERE id = $1 AND status = 'pending' AND expires_at > now()")
+        .bind(id)
+        .bind(number)
+        .execute(&db)
+        .await?;
+    Ok(Redirect::to(&format!("/pay/{id}")).into_response())
+}
+
+async fn pay_render(db: &PgPool, id: Uuid, edit: bool, error: bool) -> Result<Response, AppError> {
+    let c: Option<PayDb> = sqlx::query_as(
+        "SELECT m.name AS merchant, a.provider, a.number AS account, c.amount, c.payer_number,
+                CASE WHEN c.status = 'pending' AND c.expires_at < now() THEN 'expired' ELSE c.status END AS status,
+                to_char(c.expires_at AT TIME ZONE 'Africa/Maputo', 'HH24:MI') AS expires, s.tx_id, c.return_url
+         FROM charges c
+         JOIN accounts a ON a.id = c.account_id
+         JOIN merchants m ON m.id = a.merchant_id
+         LEFT JOIN sms s ON s.id = c.sms_id
+         WHERE c.id = $1",
+    )
+    .bind(id)
+    .fetch_optional(db)
+    .await?;
+    let Some(c) = c else { return Ok((StatusCode::NOT_FOUND, "Pedido de pagamento não encontrado.").into_response()) };
+    let state = match c.status.as_str() {
+        "paid" | "paid_late" => "paid",
+        "expired" => "expired",
+        _ if edit || error || c.payer_number.is_none() => "ask",
+        _ => "wait",
+    };
+    render(PayPage {
+        state,
+        merchant: c.merchant,
+        provider: provider_label(&c.provider),
+        account: phone(&c.account),
+        amount: money(c.amount),
+        payer: c.payer_number.as_deref().map(phone).unwrap_or_default(),
+        expires: c.expires,
+        tx_id: c.tx_id.unwrap_or_default(),
+        return_url: c.return_url.unwrap_or_default(),
+        error,
+    })
+}
+
+/// "84 123 4567", "+258 84 123 4567" → "841234567". None unless it is a Mozambican mobile number.
+fn mz_mobile(s: &str) -> Option<String> {
+    let d: String = s.chars().filter(char::is_ascii_digit).collect();
+    let d = d.strip_prefix("258").filter(|r| r.len() == 9).unwrap_or(&d);
+    (d.len() == 9 && d.starts_with('8')).then(|| d.to_string())
+}
+
+/// "841234567" → "84 123 4567".
+fn phone(n: &str) -> String {
+    if n.len() == 9 && n.chars().all(|c| c.is_ascii_digit()) {
+        format!("{} {} {}", &n[..2], &n[2..5], &n[5..])
+    } else {
+        n.to_string()
+    }
+}
+
 // ---------- helpers ----------
 
 fn render(t: impl Template) -> Result<Response, AppError> {
@@ -576,6 +685,17 @@ fn ago(t: Option<DateTime<Utc>>, now: DateTime<Utc>) -> (String, &'static str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mozambican_mobile() {
+        assert_eq!(mz_mobile("84 123 4567").as_deref(), Some("841234567"));
+        assert_eq!(mz_mobile("+258 84 123 4567").as_deref(), Some("841234567"));
+        assert_eq!(mz_mobile("258841234567").as_deref(), Some("841234567"));
+        assert_eq!(mz_mobile("21 123 456"), None); // landline
+        assert_eq!(mz_mobile("8412345"), None);
+        assert_eq!(mz_mobile("1234841234567"), None);
+        assert_eq!(phone("841234567"), "84 123 4567");
+    }
 
     #[test]
     fn money_format() {

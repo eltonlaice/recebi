@@ -70,6 +70,17 @@
   .ok { background:var(--ok-bg); color:var(--ok); }
   .warn { background:var(--warn-bg); color:var(--warn); }
   .bad { background:var(--bad-bg); color:var(--bad); }
+  /* Checkout page (customer). */
+  .stack { display:flex; flex-direction:column; gap:12px; }
+  .stack p { margin:0; }
+  .steps { margin:0 0 12px; padding-left:20px; line-height:1.7; }
+  .big { font-size:24px; font-weight:600; letter-spacing:.5px; font-variant-numeric:tabular-nums; }
+  .center { text-align:center; }
+  .nowrap { white-space:nowrap; }
+  .done { font-size:20px; font-weight:600; }
+  .ok-text { color:var(--ok); }
+  .err { color:var(--bad); }
+  a.btn { display:block; padding:12px; border-radius:8px; background:var(--accent); color:#fff; font-weight:600; text-decoration:none; }
   .note { background:var(--warn-bg); color:var(--warn); border-radius:12px; padding:12px 14px; margin-bottom:16px; }
 
   @media (min-width:760px) {
@@ -85,6 +96,7 @@
     body { background:#fff; padding:0; }
   }
 </style>
+{% block head %}{% endblock %}
 </head>
 <body>
 {% block header %}

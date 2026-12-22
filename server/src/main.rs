@@ -275,9 +275,12 @@ struct NewCharge {
     provider: String,
     account: String,
     amount: i64,
-    payer_number: String,
+    /// Optional: without it, the customer gives it on the checkout page (`pay_path`).
+    payer_number: Option<String>,
     reference: Option<String>,
     expires_in_min: Option<i64>,
+    /// Where the checkout page sends the customer once paid or expired.
+    return_url: Option<String>,
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -286,12 +289,14 @@ struct Charge {
     provider: String,
     account: String,
     amount: i64,
-    payer_number: String,
+    payer_number: Option<String>,
     reference: Option<String>,
     status: String, // pending | paid | paid_late | expired
     created_at: DateTime<Utc>,
     expires_at: DateTime<Utc>,
     tx_id: Option<String>,
+    /// Checkout page for the customer, on this server: `/pay/{id}`.
+    pay_path: String,
 }
 
 async fn create_charge(State(db): State<PgPool>, h: HeaderMap, Json(b): Json<NewCharge>) -> Result<Json<Charge>, AppError> {
@@ -299,19 +304,26 @@ async fn create_charge(State(db): State<PgPool>, h: HeaderMap, Json(b): Json<New
     if b.amount <= 0 {
         return Err(AppError(StatusCode::BAD_REQUEST, "amount must be positive (cents)".into()));
     }
+    // Only web links: the URL ends up in an <a href> on the checkout page.
+    if b.return_url.as_deref().is_some_and(|u| !(u.starts_with("https://") || u.starts_with("http://"))) {
+        return Err(AppError(StatusCode::BAD_REQUEST, "return_url must start with https:// or http://".into()));
+    }
+    let payer = b.payer_number.as_deref().map(normalize_number).filter(|n| !n.is_empty());
     let expires_at = Utc::now() + Duration::minutes(b.expires_in_min.unwrap_or(15));
     let mut tx = db.begin().await?;
     let account = account_id(&mut tx, merchant_id, &b.provider, &b.account)
         .await
         .map_err(|e| AppError(StatusCode::BAD_REQUEST, e.to_string()))?;
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO charges (account_id, amount, payer_number, reference, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        "INSERT INTO charges (account_id, amount, payer_number, reference, expires_at, return_url)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
     )
     .bind(account)
     .bind(b.amount)
-    .bind(normalize_number(&b.payer_number))
+    .bind(&payer)
     .bind(&b.reference)
     .bind(expires_at)
+    .bind(&b.return_url)
     .fetch_one(&mut *tx)
     .await?;
     tx.commit().await?;
@@ -328,7 +340,7 @@ async fn find_charge(db: &PgPool, merchant_id: Uuid, id: Uuid) -> Result<Charge,
     sqlx::query_as(
         "SELECT c.id, a.provider, a.number AS account, c.amount, c.payer_number, c.reference,
                 CASE WHEN c.status = 'pending' AND c.expires_at < now() THEN 'expired' ELSE c.status END AS status,
-                c.created_at, c.expires_at, s.tx_id
+                c.created_at, c.expires_at, s.tx_id, '/pay/' || c.id AS pay_path
          FROM charges c
          JOIN accounts a ON a.id = c.account_id
          LEFT JOIN sms s ON s.id = c.sms_id
